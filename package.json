@@ -1,0 +1,17 @@
+{
+  "name": "patwari-contract",
+  "version": "1.0.0",
+  "description": "Minimal Hardhat project for the Patwari property registry smart contract",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:fuji": "hardhat run scripts/deploy.js --network fuji"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.17"
+  },
+  "dependencies": {
+    "ethers": "^6.17.0"
+  }
+}
