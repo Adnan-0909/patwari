@@ -1,0 +1,11 @@
+{
+  "contractName": "Patwari",
+  "network": "fuji",
+  "chainId": 43113,
+  "currency": "AVAX",
+  "deployer": "0x75819855CbBE7D6E29f1ec4Ea35eA2f5EbBcF246",
+  "contractAddress": "0x71512681f131296888a3907B57e3de273Cb37D22",
+  "transactionHash": "0x78462fafc02e827b93ef7d35a600b2d36216443e08a5298aa722562dba3aa2ba",
+  "blockNumber": 61676984,
+  "deployedAt": "2026-11-26T18:11:59.420Z"
+}
