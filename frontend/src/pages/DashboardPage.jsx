@@ -4,7 +4,6 @@ import { NoticeBanner } from "../components/common/NoticeBanner";
 import {
   CONTRACT_ADDRESS,
   explorerAddressUrl,
-  friendlyError,
 } from "../utils/contract";
 
 export function DashboardPage({ onNavigate }) {
@@ -13,14 +12,17 @@ export function DashboardPage({ onNavigate }) {
       <div className="page-header">
         <div>
           <h1 className="page-title">Registry Overview</h1>
-          <p className="page-subtitle">
-            On-chain property deed integrity registry deployed on Avalanche Fuji
-            Testnet.
-          </p>
         </div>
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => onNavigate("how")}
+        >
+          How it works →
+        </button>
       </div>
 
-      <NoticeBanner variant="info" title="Live Deployment: Avalanche Fuji C-Chain">
+      <NoticeBanner variant="info" title="Fuji Contract">
         Contract address: <code>{CONTRACT_ADDRESS}</code>{" "}
         <a
           href={explorerAddressUrl(CONTRACT_ADDRESS)}
@@ -35,19 +37,19 @@ export function DashboardPage({ onNavigate }) {
         <div className="stat-card">
           <div className="stat-label">Step 1 · Registrar</div>
           <div className="stat-value">Register Property</div>
-          <div className="stat-note">Assign a property ID to an owner wallet on-chain (authorized registrar wallet).</div>
+          <div className="stat-note">Assign an owner wallet</div>
         </div>
 
         <div className="stat-card">
           <div className="stat-label">Step 2 · SHA-256 Seal</div>
           <div className="stat-value">Anchor Deed</div>
-          <div className="stat-note">Hash the official document in-browser and lock its unique fingerprint.</div>
+          <div className="stat-note">Hash and anchor the deed</div>
         </div>
 
         <div className="stat-card">
           <div className="stat-label">Step 3 · Public Audit</div>
           <div className="stat-value">Instant Verify</div>
-          <div className="stat-note">Anyone can check a document file against the chain with zero gas.</div>
+          <div className="stat-note">Verify without gas</div>
         </div>
       </div>
 

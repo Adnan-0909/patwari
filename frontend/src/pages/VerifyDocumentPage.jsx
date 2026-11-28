@@ -2,7 +2,6 @@ import React, { useRef, useState } from "react";
 import { Card } from "../components/common/Card";
 import { FileDropzone } from "../components/common/FileDropzone";
 import { HashDisplay } from "../components/common/HashDisplay";
-import { NoticeBanner } from "../components/common/NoticeBanner";
 import {
   friendlyError,
   STATUS_LABELS,
@@ -105,7 +104,6 @@ export function VerifyDocumentPage() {
   function getVerdict(result) {
     if (result.status === 0) {
       return {
-        color: "#b42318",
         title: "Document ID not found",
         detail:
           "Nothing is registered under this Document ID on the blockchain.",
@@ -113,7 +111,6 @@ export function VerifyDocumentPage() {
     }
     if (!result.hashMatches) {
       return {
-        color: "#b42318",
         title: "No match: possible forgery or edited file",
         detail:
           "This file's fingerprint is different from the one registered on-chain.",
@@ -121,25 +118,21 @@ export function VerifyDocumentPage() {
     }
     if (result.status === 1) {
       return {
-        color: "#18794e",
         title: "Authentic: matches the current registered document",
       };
     }
     if (result.status === 2) {
       return {
-        color: "#9a6700",
         title: "Matches, but this version is superseded",
         detail: "A newer document has been registered for this property.",
       };
     }
     if (result.status === 3) {
       return {
-        color: "#9a6700",
         title: "Matches, but this document was revoked",
       };
     }
     return {
-      color: "#9a6700",
       title: "Document status is unknown",
     };
   }
@@ -149,19 +142,12 @@ export function VerifyDocumentPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Verify Document</h1>
-          <p className="page-subtitle">
-            Compute a document&apos;s SHA-256 fingerprint locally and compare it
-            with the fingerprint recorded on the Avalanche Fuji blockchain.
-          </p>
         </div>
         <span className="badge badge-blue">Live · Fuji Testnet</span>
       </div>
 
-      <div className="two-col-grid">
-        <Card
-          title="Document Verification Input"
-          description="Enter the registered Document ID and upload the local file to compare."
-        >
+      <div className="two-col-grid single-column-form-grid">
+        <Card title="Document Verification">
           <form className="form-stack" onSubmit={handleSubmit} noValidate>
             <div className="form-field">
               <label htmlFor="verify-doc-id" className="form-label">
@@ -171,17 +157,13 @@ export function VerifyDocumentPage() {
                 id="verify-doc-id"
                 type="text"
                 className={`form-input mono ${documentIdError ? "is-error" : ""}`}
-                placeholder="e.g. DEMO-DOC-101-V2"
+                placeholder="HOSTEL9-ROOM56-DEED-01"
                 value={documentId}
                 onChange={handleDocumentIdChange}
               />
               {documentIdError ? (
                 <span className="form-error">{documentIdError}</span>
-              ) : (
-                <span className="form-hint">
-                  Identifier under which the document fingerprint was registered.
-                </span>
-              )}
+              ) : null}
             </div>
 
             <div className="form-field">
@@ -227,30 +209,13 @@ export function VerifyDocumentPage() {
         </Card>
 
         <div className="form-stack">
-          <NoticeBanner variant="warning" title="Privacy and verification">
-            The file never leaves your browser. Only its SHA-256 fingerprint is
-            compared with the one stored in the Patwari contract on Avalanche
-            Fuji.
-          </NoticeBanner>
-
           {verificationResult && (() => {
             const verdict = getVerdict(verificationResult);
             return (
             <Card
               title="Verification Result"
-              description="Read-only comparison with the Patwari contract."
             >
-              <div
-                role="status"
-                style={{
-                  color: verdict.color,
-                  border: `1px solid ${verdict.color}`,
-                  backgroundColor: `${verdict.color}14`,
-                  borderRadius: "8px",
-                  padding: "14px 16px",
-                  marginBottom: "16px",
-                }}
-              >
+              <div className="verification-result" role="status">
                 <strong>{verdict.title}</strong>
                 {verdict.detail && <div>{verdict.detail}</div>}
               </div>

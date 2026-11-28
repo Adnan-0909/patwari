@@ -55,9 +55,27 @@ const NAV_ITEMS = [
       </svg>
     ),
   },
+  {
+    id: "how",
+    label: "How It Works",
+    separated: true,
+    icon: (
+      <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.7c-.9.8-1.6 1.1-1.6 2.3" />
+        <path d="M12 16.5h.01" />
+      </svg>
+    ),
+  },
 ];
 
-export function Sidebar({ activeSection, onSelectSection, isOpen, onClose }) {
+export function Sidebar({
+  activeSection,
+  onSelectSection,
+  isOpen,
+  isCollapsed,
+  onClose,
+}) {
   function handleSelect(id) {
     onSelectSection(id);
     onClose();
@@ -70,13 +88,18 @@ export function Sidebar({ activeSection, onSelectSection, isOpen, onClose }) {
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className={`sidebar ${isOpen ? "is-open" : ""}`} aria-label="Primary Navigation">
+      <aside
+        className={`sidebar ${isOpen ? "is-open" : ""} ${
+          isCollapsed ? "is-collapsed" : ""
+        }`}
+        aria-label="Primary Navigation"
+      >
         <div className="sidebar-top">
           <div className="brand">
             <div className="brand-mark">P</div>
             <div>
               <div className="brand-name">PATWARI</div>
-              <div className="brand-tag">Document Integrity Prototype</div>
+              <div className="brand-tag">Document Integrity</div>
             </div>
             <button
               type="button"
@@ -92,16 +115,21 @@ export function Sidebar({ activeSection, onSelectSection, isOpen, onClose }) {
             {NAV_ITEMS.map((item) => {
               const isActive = activeSection === item.id;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`nav-item ${isActive ? "is-active" : ""}`}
-                  onClick={() => handleSelect(item.id)}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
+                <React.Fragment key={item.id}>
+                  {item.separated && (
+                    <div className="nav-section-separator" aria-hidden="true" />
+                  )}
+                  <button
+                    type="button"
+                    className={`nav-item ${isActive ? "is-active" : ""}`}
+                    onClick={() => handleSelect(item.id)}
+                    aria-current={isActive ? "page" : undefined}
+                    title={isCollapsed ? item.label : undefined}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                </React.Fragment>
               );
             })}
           </nav>

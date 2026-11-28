@@ -4,45 +4,12 @@
   box-sizing: border-box;
 }
 
-:root {
-  --bg-app: #f7f7f5;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f0f0ed;
-  --bg-accent-soft: #f0f0ed;
-  --bg-amber-soft: #fff7e6;
-  --bg-emerald-soft: #e8f5ed;
-  --bg-red-soft: #fff0f0;
-
-  --text-navy: #0a0a0a;
-  --text-secondary: #27272a;
-  --text-muted: #52525b;
-
-  --accent-blue: #0a0a0a;
-  --accent-blue-hover: #27272a;
-  --accent-blue-border: #18181b;
-  --amber-text: #854d0e;
-  --amber-border: #a16207;
-  --emerald-text: #166534;
-  --emerald-border: #15803d;
-  --red-text: #b91c1c;
-  --red-border: #b91c1c;
-
-  --border-color: #18181b;
-  --border-strong: #18181b;
-  --shadow-card: none;
-  --shadow-focus: 0 0 0 2px rgba(24, 24, 27, 0.18);
-
-  --radius-sm: 3px;
-  --radius-md: 3px;
-  --radius-lg: 3px;
-}
-
 html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-app);
-  color: var(--text-navy);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.55;
@@ -69,13 +36,21 @@ button {
   cursor: pointer;
 }
 
+a {
+  color: var(--text-primary);
+}
+
+a:hover {
+  color: var(--text-secondary);
+}
+
 code,
 .mono {
   font-family: var(--font-mono);
 }
 
 .mono {
-  color: #18181b;
+  color: var(--text-primary);
   font-variant-ligatures: none;
   letter-spacing: -0.025em;
 }
@@ -84,27 +59,10 @@ code,
   border-radius: 3px;
 }
 
-.badge-emerald .status-dot {
-  background: #15803d;
-}
-
-.badge-amber .status-dot {
-  background: #a16207;
-}
-
 .badge-red {
-  color: #b91c1c;
-  background: #fff0f0;
-  border-color: #b91c1c;
-}
-
-.badge-red .status-dot {
-  background: #b91c1c;
-}
-
-html body .notice-info,
-html body .notice-info .notice-title {
-  color: #27272a;
+  color: var(--red-text);
+  background: var(--bg-red-soft);
+  border-color: var(--red-border);
 }
 
 /* App Shell */
@@ -122,7 +80,7 @@ html body .notice-info .notice-title {
 
 .app-content {
   width: 100%;
-  max-width: 1180px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 28px 32px 48px;
   display: flex;
@@ -132,18 +90,28 @@ html body .notice-info .notice-title {
 
 /* Page Header */
 .page-header {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  text-align: left;
 }
 
 .page-title {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-navy);
+  text-align: left;
 }
 
 .page-subtitle {
@@ -151,6 +119,21 @@ html body .notice-info .notice-title {
   font-size: 14px;
   color: var(--text-muted);
   max-width: 680px;
+}
+
+.text-link {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.text-link:hover {
+  color: var(--text-secondary);
+  text-decoration: underline;
 }
 
 /* Grid Helpers */
@@ -181,4 +164,54 @@ html body .notice-info .notice-title {
   .app-content {
     padding: 20px 18px 36px;
   }
+}
+
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .app-shell,
+  .app-main,
+  .app-content {
+    min-width: 0;
+  }
+}
+
+.app-content > .card,
+.app-content > .single-column-form-grid,
+.single-column-form-grid > .card,
+.single-column-form-grid > .form-stack,
+.single-column-form-grid > .form-stack > .card,
+.app-content > .two-col-grid > .card,
+.app-content > .two-col-grid > .form-stack,
+.app-content > .two-col-grid > .form-stack > .card,
+.app-content > .how-steps > .card {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+}
+
+.app-content > .history-ledger-card {
+  max-width: 960px;
+}
+
+.app-content > .how-steps,
+.app-content > .two-col-grid,
+.app-content > .stats-grid {
+  width: 100%;
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+}
+
+.single-column-form-grid {
+  grid-template-columns: minmax(0, 1fr);
 }

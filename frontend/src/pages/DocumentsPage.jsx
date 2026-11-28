@@ -2,48 +2,68 @@ import React, { useRef, useState } from "react";
 import { Card } from "../components/common/Card";
 import { FileDropzone } from "../components/common/FileDropzone";
 import { HashDisplay } from "../components/common/HashDisplay";
-import { NoticeBanner } from "../components/common/NoticeBanner";
 import {
   explorerTxUrl,
   friendlyError,
   registerDocumentOnChain,
+  revokeDocumentOnChain,
+  transferPropertyOwnershipOnChain,
 } from "../utils/contract";
 import { computeFileSha256 } from "../utils/hash";
 import {
   validateDocumentId,
   validatePropertyId,
+  validateWalletAddress,
 } from "../utils/validation";
+
+const ACTION_LABELS = {
+  anchor: "Deed Anchored",
+  transfer: "Ownership Transferred",
+  revoke: "Document Revoked",
+};
 
 export function DocumentsPage() {
   const [propertyId, setPropertyId] = useState("");
   const [documentId, setDocumentId] = useState("");
+  const [newOwnerAddress, setNewOwnerAddress] = useState("");
   const [file, setFile] = useState(null);
   const [sha256Hash, setSha256Hash] = useState("");
   const [isHashing, setIsHashing] = useState(false);
   const [hashError, setHashError] = useState("");
+  const [fileError, setFileError] = useState("");
   const [propertyError, setPropertyError] = useState("");
   const [documentError, setDocumentError] = useState("");
+  const [ownerError, setOwnerError] = useState("");
   const [submissionError, setSubmissionError] = useState("");
-  const [isRegistering, setIsRegistering] = useState(false);
-  const [registrationResult, setRegistrationResult] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionResult, setActionResult] = useState(null);
   const submissionVersion = useRef(0);
+  const hashVersion = useRef(0);
 
   async function handleFileSelect(nextFile) {
+    const version = ++hashVersion.current;
     submissionVersion.current += 1;
     setFile(nextFile);
     setSha256Hash("");
     setHashError("");
+    setFileError("");
     setSubmissionError("");
-    setRegistrationResult(null);
+    setActionResult(null);
     setIsHashing(true);
 
     try {
       const digest = await computeFileSha256(nextFile);
-      setSha256Hash(digest);
+      if (hashVersion.current === version) {
+        setSha256Hash(digest);
+      }
     } catch (error) {
-      setHashError(error.message || "Failed to compute SHA-256 hash.");
+      if (hashVersion.current === version) {
+        setHashError(error.message || "Failed to compute SHA-256 hash.");
+      }
     } finally {
-      setIsHashing(false);
+      if (hashVersion.current === version) {
+        setIsHashing(false);
+      }
     }
   }
 
@@ -52,7 +72,7 @@ export function DocumentsPage() {
     submissionVersion.current += 1;
     setPropertyId(value);
     setSubmissionError("");
-    setRegistrationResult(null);
+    setActionResult(null);
     if (propertyError) {
       setPropertyError(validatePropertyId(value));
     }
@@ -63,38 +83,86 @@ export function DocumentsPage() {
     submissionVersion.current += 1;
     setDocumentId(value);
     setSubmissionError("");
-    setRegistrationResult(null);
+    setActionResult(null);
     if (documentError) {
       setDocumentError(validateDocumentId(value));
     }
   }
 
-  async function handleRegister(event) {
+  function handleOwnerChange(event) {
+    const value = event.target.value;
+    submissionVersion.current += 1;
+    setNewOwnerAddress(value);
+    setSubmissionError("");
+    setActionResult(null);
+    if (ownerError) {
+      setOwnerError(validateWalletAddress(value));
+    }
+  }
+
+  async function handleSubmit(event) {
     event.preventDefault();
-    const nextPropertyError = validatePropertyId(propertyId);
+    const submitterValue = event.nativeEvent.submitter?.value;
+    const action =
+      submitterValue === "transfer" || submitterValue === "revoke"
+        ? submitterValue
+        : "anchor";
+    const needsProperty = action !== "revoke";
+    const needsFingerprint = action !== "revoke";
+    const nextPropertyError = needsProperty
+      ? validatePropertyId(propertyId)
+      : "";
     const nextDocumentError = validateDocumentId(documentId);
+    const nextOwnerError =
+      action === "transfer" ? validateWalletAddress(newOwnerAddress) : "";
+
     setPropertyError(nextPropertyError);
     setDocumentError(nextDocumentError);
+    setOwnerError(nextOwnerError);
+    setFileError("");
     setSubmissionError("");
-    setRegistrationResult(null);
+    setActionResult(null);
 
-    if (nextPropertyError || nextDocumentError || !sha256Hash) {
+    if (needsFingerprint && !sha256Hash) {
+      setFileError("Choose a document file first.");
+    }
+    if (
+      nextPropertyError ||
+      nextDocumentError ||
+      nextOwnerError ||
+      (needsFingerprint && !sha256Hash)
+    ) {
       return;
     }
 
     const version = submissionVersion.current;
-    setIsRegistering(true);
+    setIsSubmitting(true);
     try {
-      const txHash = await registerDocumentOnChain(
-        documentId.trim(),
-        propertyId.trim(),
-        sha256Hash
-      );
+      let txHash;
+      if (action === "transfer") {
+        txHash = await transferPropertyOwnershipOnChain(
+          propertyId.trim(),
+          newOwnerAddress.trim(),
+          documentId.trim(),
+          sha256Hash
+        );
+      } else if (action === "revoke") {
+        txHash = await revokeDocumentOnChain(documentId.trim());
+      } else {
+        txHash = await registerDocumentOnChain(
+          documentId.trim(),
+          propertyId.trim(),
+          sha256Hash
+        );
+      }
+
       if (submissionVersion.current === version) {
-        setRegistrationResult({
-          propertyId: propertyId.trim(),
+        setActionResult({
+          action,
+          propertyId: needsProperty ? propertyId.trim() : "",
           documentId: documentId.trim(),
-          sha256Hash,
+          newOwnerAddress: action === "transfer" ? newOwnerAddress.trim() : "",
+          sha256Hash: needsFingerprint ? sha256Hash : "",
           txHash,
         });
       }
@@ -103,38 +171,19 @@ export function DocumentsPage() {
         setSubmissionError(friendlyError(error));
       }
     } finally {
-      setIsRegistering(false);
+      setIsSubmitting(false);
     }
-  }
-
-  function handleClear() {
-    submissionVersion.current += 1;
-    setFile(null);
-    setSha256Hash("");
-    setHashError("");
-    setSubmissionError("");
-    setRegistrationResult(null);
   }
 
   return (
     <>
       <div className="page-header">
-        <div>
-          <h1 className="page-title">Documents</h1>
-          <p className="page-subtitle">
-            Compute a document fingerprint locally, then record it on the
-            Avalanche Fuji blockchain.
-          </p>
-        </div>
-        <span className="badge badge-blue">Live · Fuji Testnet</span>
+        <h1 className="page-title">Documents</h1>
       </div>
 
-      <div className="two-col-grid">
-        <Card
-          title="Prepare Document Fingerprint"
-          description="Enter the property and document IDs, then choose a file to generate its SHA-256 digest."
-        >
-          <form className="form-stack" onSubmit={handleRegister} noValidate>
+      <div className="two-col-grid single-column-form-grid">
+        <Card title="Document Actions">
+          <form className="form-stack" onSubmit={handleSubmit} noValidate>
             <div className="form-field">
               <label htmlFor="doc-property-input" className="form-label">
                 Property ID
@@ -143,39 +192,45 @@ export function DocumentsPage() {
                 id="doc-property-input"
                 type="text"
                 className={`form-input mono ${propertyError ? "is-error" : ""}`}
-                placeholder="e.g. DEMO-PLOT-104"
+                placeholder="HOSTEL9-ROOM56"
                 value={propertyId}
                 onChange={handlePropertyChange}
               />
-              {propertyError ? (
+              {propertyError && (
                 <span className="form-error">{propertyError}</span>
-              ) : (
-                <span className="form-hint">
-                  3–64 characters: letters, numbers, hyphens, or underscores.
-                </span>
               )}
             </div>
 
             <div className="form-field">
               <label htmlFor="doc-id-input" className="form-label">
-                New Document ID
+                Document ID
               </label>
               <input
                 id="doc-id-input"
                 type="text"
                 className={`form-input mono ${documentError ? "is-error" : ""}`}
-                placeholder="e.g. DEED-2026-001"
+                placeholder="HOSTEL9-ROOM56-DEED-01"
                 value={documentId}
                 onChange={handleDocumentChange}
               />
-              {documentError ? (
+              {documentError && (
                 <span className="form-error">{documentError}</span>
-              ) : (
-                <span className="form-hint">
-                  Pick a unique ID. You will need it later to verify the
-                  document.
-                </span>
               )}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="new-owner-address" className="form-label">
+                New Owner Wallet (Transfer)
+              </label>
+              <input
+                id="new-owner-address"
+                type="text"
+                className={`form-input mono ${ownerError ? "is-error" : ""}`}
+                placeholder="0x..."
+                value={newOwnerAddress}
+                onChange={handleOwnerChange}
+              />
+              {ownerError && <span className="form-error">{ownerError}</span>}
             </div>
 
             <div className="form-field">
@@ -186,6 +241,7 @@ export function DocumentsPage() {
                 onFileSelect={handleFileSelect}
                 disabled={isHashing}
               />
+              {fileError && <span className="form-error">{fileError}</span>}
             </div>
 
             <HashDisplay
@@ -197,91 +253,80 @@ export function DocumentsPage() {
             <div className="form-actions">
               <button
                 type="submit"
+                name="action"
+                value="anchor"
                 className="btn btn-primary"
-                disabled={!sha256Hash || isRegistering}
+                disabled={isHashing || isSubmitting}
               >
-                {isRegistering
-                  ? "Waiting for MetaMask and confirmation..."
-                  : "Register Document On-Chain"}
+                Anchor
               </button>
-              {sha256Hash && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={handleClear}
-                >
-                  Clear Document
-                </button>
-              )}
+              <button
+                type="submit"
+                name="action"
+                value="transfer"
+                className="btn btn-secondary"
+                disabled={isHashing || isSubmitting}
+              >
+                Transfer
+              </button>
+              <button
+                type="submit"
+                name="action"
+                value="revoke"
+                className="btn btn-secondary"
+                disabled={isSubmitting}
+              >
+                Revoke
+              </button>
             </div>
+            {submissionError && (
+              <span className="form-error" role="alert">
+                {submissionError}
+              </span>
+            )}
           </form>
-
-          {submissionError && (
-            <span className="form-error" role="alert">
-              {submissionError}
-            </span>
-          )}
         </Card>
 
-        <div className="form-stack">
-          <Card
-            title="What is a SHA-256 Digital Fingerprint?"
-            description="How PATWARI protects document privacy and integrity."
-          >
-            <div className="form-stack" style={{ fontSize: "13.5px", color: "var(--text-secondary)" }}>
-              <p>
-                A <strong>SHA-256 hash</strong> is a unique 64-character
-                cryptographic fingerprint derived from the exact bytes of your
-                document. Changing even a single word, timestamp, or pixel
-                produces a completely different hash.
-              </p>
-              <p>
-                In PATWARI, the hash is calculated <strong>locally in your browser</strong>{" "}
-                using the standard Web Crypto API. Your document is never
-                uploaded to a server; only its fingerprint is recorded on the
-                blockchain.
-              </p>
-            </div>
-          </Card>
-
-          {registrationResult && (
-            <Card
-              title="Document Registered"
-              description="The document fingerprint was recorded on Fuji Testnet."
-              badge={<span className="badge badge-blue">Confirmed</span>}
-            >
-              <div className="preview-list">
+        {actionResult && (
+          <Card title={ACTION_LABELS[actionResult.action]}>
+            <div className="preview-list">
+              {actionResult.propertyId && (
                 <div className="preview-row">
                   <span>Property ID</span>
-                  <strong className="mono">{registrationResult.propertyId}</strong>
+                  <strong className="mono">{actionResult.propertyId}</strong>
                 </div>
-                <div className="preview-row">
-                  <span>Document ID</span>
-                  <strong className="mono">{registrationResult.documentId}</strong>
-                </div>
-                <div className="preview-row">
-                  <span>SHA-256 Hash</span>
-                  <strong className="mono">{registrationResult.sha256Hash}</strong>
-                </div>
-                <div className="preview-row">
-                  <span>Transaction</span>
-                  <a
-                    href={explorerTxUrl(registrationResult.txHash)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    View on explorer
-                  </a>
-                </div>
+              )}
+              <div className="preview-row">
+                <span>Document ID</span>
+                <strong className="mono">{actionResult.documentId}</strong>
               </div>
-            </Card>
-          )}
-
-          <NoticeBanner variant="warning" title="Document registration">
-            Registering a new document for a property marks the previous one as
-            superseded. Only the registrar wallet can register documents.
-          </NoticeBanner>
-        </div>
+              {actionResult.newOwnerAddress && (
+                <div className="preview-row">
+                  <span>New owner</span>
+                  <strong className="mono">
+                    {actionResult.newOwnerAddress}
+                  </strong>
+                </div>
+              )}
+              {actionResult.sha256Hash && (
+                <div className="preview-row">
+                  <span>SHA-256</span>
+                  <strong className="mono">{actionResult.sha256Hash}</strong>
+                </div>
+              )}
+              <div className="preview-row">
+                <span>Transaction</span>
+                <a
+                  href={explorerTxUrl(actionResult.txHash)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View on Snowtrace
+                </a>
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
     </>
   );

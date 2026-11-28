@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
 import { Card } from "../components/common/Card";
-import { NoticeBanner } from "../components/common/NoticeBanner";
 import {
   explorerTxUrl,
   friendlyError,
@@ -96,19 +95,12 @@ export function RegisterPropertyPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Register Property</h1>
-          <p className="page-subtitle">
-            Prepare a property identifier and initial owner wallet address for
-            on-chain registration on Avalanche Fuji Testnet.
-          </p>
         </div>
         <span className="badge badge-amber">Live · Fuji Testnet</span>
       </div>
 
-      <div className="two-col-grid">
-        <Card
-          title="Property Registration Form"
-          description="Enter a unique property identifier and an EVM-compatible Avalanche C-Chain address."
-        >
+      <div className="two-col-grid single-column-form-grid">
+        <Card title="Property Registration">
           <form className="form-stack" onSubmit={handleSubmit} noValidate>
             <div className="form-field">
               <label htmlFor="property-id-input" className="form-label">
@@ -118,17 +110,13 @@ export function RegisterPropertyPage() {
                 id="property-id-input"
                 type="text"
                 className={`form-input mono ${errors.propertyId ? "is-error" : ""}`}
-                placeholder="e.g. DEMO-PLOT-104"
+                placeholder="HOSTEL9-ROOM56"
                 value={propertyId}
                 onChange={handlePropertyIdChange}
               />
               {errors.propertyId ? (
                 <span className="form-error">{errors.propertyId}</span>
-              ) : (
-                <span className="form-hint">
-                  3–64 characters: letters, numbers, hyphens, or underscores.
-                </span>
-              )}
+              ) : null}
             </div>
 
             <div className="form-field">
@@ -139,17 +127,13 @@ export function RegisterPropertyPage() {
                 id="owner-address-input"
                 type="text"
                 className={`form-input mono ${errors.ownerAddress ? "is-error" : ""}`}
-                placeholder="0x0000000000000000000000000000000000000000"
+                placeholder="0x…"
                 value={ownerAddress}
                 onChange={handleOwnerAddressChange}
               />
               {errors.ownerAddress ? (
                 <span className="form-error">{errors.ownerAddress}</span>
-              ) : (
-                <span className="form-hint">
-                  42-character 0x-prefixed Avalanche C-Chain wallet address.
-                </span>
-              )}
+              ) : null}
             </div>
 
             <div className="form-actions">
@@ -179,15 +163,9 @@ export function RegisterPropertyPage() {
         </Card>
 
         <div className="form-stack">
-          <NoticeBanner variant="warning" title="Registration note">
-            MetaMask will ask you to confirm. Only the registrar wallet (the one
-            that deployed the contract) can register properties.
-          </NoticeBanner>
-
           {registrationResult && (
             <Card
               title="Property Registered"
-              description="The registration transaction was confirmed on Fuji Testnet."
               badge={<span className="badge badge-blue">Confirmed</span>}
             >
               <div className="preview-list">
